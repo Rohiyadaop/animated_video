@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "Character": {
+      "title": "Character",
+      "description": "A character in an anime story.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "artStyle": { 
+          "type": "string",
+          "enum": ["Studio Ghibli", "Makoto Shinkai", "Retro 90s Anime", "Cyberpunk", "Modern Shonen", "Classic 80s Anime", "Samurai Style", "Magical Girl"]
+        }
+      },
+      "required": ["id", "name", "artStyle"]
+    },
+    "Scene": {
+      "title": "Scene",
+      "description": "A visualized scene from the story.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "text": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "text", "imageUrl"]
+    },
+    "Story": {
+      "title": "Story",
+      "description": "An anime short story with characters and visuals.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "characters": {
+          "type": "array",
+          "items": { "$ref": "Character" }
+        },
+        "scenes": {
+          "type": "array",
+          "items": { "$ref": "Scene" }
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "characters"]
+    }
+  },
+  "firestore": {
+    "/stories/{storyId}": {
+      "schema": "Story",
+      "description": "User created anime stories."
+    }
+  }
+}

@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Blueprints
+    function isValidCharacter(char) {
+      return char.id is string && char.id.size() <= 64 &&
+             char.name is string && char.name.size() >= 1 && char.name.size() <= 100 &&
+             char.description is string && char.description.size() <= 500 &&
+             char.artStyle in ["Studio Ghibli", "Makoto Shinkai", "Retro 90s Anime", "Cyberpunk", "Modern Shonen", "Classic 80s Anime", "Samurai Style", "Magical Girl"];
+    }
+
+    function isValidScene(scene) {
+      return scene.id is string && scene.id.size() <= 64 &&
+             scene.text is string && scene.text.size() <= 1000 &&
+             scene.imageUrl is string && scene.imageUrl.size() <= 2000;
+    }
+
+    function isValidStory(data) {
+      return data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.content is string && data.content.size() <= 10000 &&
+             data.characters is list && data.characters.size() >= 1 && data.characters.size() <= 10 &&
+             // Simplified nested check for at least first character
+             isValidCharacter(data.characters[0]) &&
+             (data.scenes == null || (data.scenes is list && data.scenes.size() <= 50)) &&
+             data.keys().hasAll(['userId', 'title', 'content', 'characters']) &&
+             data.keys().size() <= 7;
+    }
+
+    match /stories/{storyId} {
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidId(storyId) && isValidStory(incoming()) &&
+                     incoming().createdAt == request.time;
+                     
+      allow update: if isSignedIn() && isValidId(storyId) && isValidStory(incoming()) &&
+                     incoming().userId == existing().userId &&
+                     incoming().createdAt == existing().createdAt &&
+                     incoming().updatedAt == request.time &&
+                     (
+                       // Action: Add Scene or Edit Content
+                       incoming().diff(existing()).affectedKeys().hasOnly(['scenes', 'content', 'title', 'characters', 'updatedAt'])
+                     );
+                     
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+  }
+}

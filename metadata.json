@@ -1,0 +1,8 @@
+{
+  "name": "Anime Story Studio",
+  "description": "Create and visualize short anime stories with custom art styles for every character.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
